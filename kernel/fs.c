@@ -452,6 +452,48 @@ bmap(struct inode *ip, uint bn)
     brelse(bp);
     return addr;
   }
+  //double indirect
+    bn -=NINDIRECT;//subtract 256
+
+    if(bn < NINDIRECT*NINDIRECT){ //if it belong to double indirect space
+      uint i=bn/NINDIRECT; //index in first 256 single indirect addresses
+      uint j=bn%NINDIRECT; //index inside 256 addresses in one singly indirect address
+      if((addr = ip->addrs[NDIRECT+1]) == 0){ //if double indirect not allocated
+      addr = balloc(ip->dev);
+      if(addr == 0) //no space on disk
+        return 0;
+      ip->addrs[NDIRECT+1] = addr;
+    }
+    bp = bread(ip->dev, addr); //read the 256 single indirect addresses
+    a = (uint*)bp->data; // cast the 1024 bytes to read them as array of 256 element each of 4 bytes
+    
+    if(a[i]==0){ //if there is no allocated block
+      addr = balloc(ip->dev); //allocate it
+      if(addr == 0){ //no space on disk
+        brelse(bp); // must release buffer
+        return 0;
+      }
+      a[i]=addr; //put addr(disk block number) in the single indirect block
+      log_write(bp);
+    }
+    addr=a[i]; //else just read the disk block number
+    brelse(bp);
+    bp = bread(ip->dev, addr); //read the 256 direct addresses
+    a = (uint*)bp->data;
+    
+    if(a[j]==0){ //if there is no allocated block
+      addr = balloc(ip->dev); //allocate it
+      if(addr==0){ //no space on disk
+        brelse(bp);
+        return 0;
+      }
+      a[j]=addr;
+      log_write(bp);
+    }
+    addr=a[j];
+    brelse(bp);
+    return addr;
+  }
 
   panic("bmap: out of range");
 }
