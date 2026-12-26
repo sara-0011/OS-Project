@@ -158,7 +158,7 @@ void helper(pagetable_t pagetable, int current_level, uint64 va){
     
     if((pte & PTE_V)){
 
-      printf("%s %p: pte %p pa %p\n", str, (void*)e_va, (void*)pte, (void*)PTE2PA(pte));
+      printf(" %s%p: pte %p pa %p\n", str, (void*)e_va, (void*)pte, (void*)PTE2PA(pte));
       
       if(current_level > 0 && 
         (pte & (PTE_R|PTE_W|PTE_X)) == 0){//non leaf
