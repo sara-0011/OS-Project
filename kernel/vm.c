@@ -141,10 +141,42 @@ walkaddr(pagetable_t pagetable, uint64 va)
 }
 
 
+void helper(pagetable_t pagetable, int current_level, uint64 va){
+  char *str;
+  if(current_level == 2)
+    str = "..";
+  else if (current_level == 1)
+    str = ".. ..";
+  else
+    str = ".. .. ..";
+  
+  int shift = 12 + 9 * current_level;
+
+  for(int i = 0; i < 512; i++){
+    pte_t pte = pagetable[i];
+    uint64 e_va = va + ((uint64)i << shift);
+    
+    if((pte & PTE_V)){
+
+      printf("%s %p: pte %p pa %p\n", str, (void*)e_va, (void*)pte, (void*)PTE2PA(pte));
+      
+      if(current_level > 0 && 
+        (pte & (PTE_R|PTE_W|PTE_X)) == 0){//non leaf
+         //printf("RECURSING: level %d, child %p\n",
+           //current_level - 1, (void *)PTE2PA(pte));
+        uint64 child = PTE2PA(pte);
+        helper((pagetable_t) child, current_level - 1, e_va);
+      }
+      
+    }
+  }
+}
+
 #if defined(LAB_PGTBL) || defined(SOL_MMAP) || defined(SOL_COW)
-void
-vmprint(pagetable_t pagetable) {
-  // your code here
+void vmprint(pagetable_t pagetable) {
+  //print root info
+  printf("page table %p \n", pagetable);
+  helper(pagetable, 2, (uint64)0);
 }
 #endif
 
